@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Дневник — МБОУ СОШ с. Сырское</title>
+<style>
+  :root {
+    --bg: #0b0f19; --surface: #131a2a; --surface-hover: #1a2338;
+    --border: #232d42; --text: #f1f5f9; --text-muted: #94a3b8;
+    --primary: #3b82f6; --accent: #10b981;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+  .app { max-width: 960px; margin: 0 auto; padding: 24px 20px 60px; }
+  .topbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; padding-bottom: 20px; border-bottom: 1px solid var(--border); margin-bottom: 28px; }
+  .school-info h2 { font-size: 20px; display: flex; align-items: center; gap: 10px; }
+  .status-pill { font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 20px; background: rgba(59,130,246,0.15); color: var(--primary); }
+  .school-info span { font-size: 13px; color: var(--text-muted); }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+  .btn { padding: 10px 16px; border-radius: 12px; font-size: 13px; font-weight: 600; cursor: pointer; border: 1px solid var(--border); background: var(--surface); color: var(--text); text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+  .btn:hover { background: var(--surface-hover); }
+  .btn-primary { background: var(--primary); border-color: var(--primary); color: white; }
+  .hero-banner { background: linear-gradient(135deg, #172554 0%, #1e1b4b 100%); border: 1px solid #312e81; border-radius: 20px; padding: 24px; margin-bottom: 28px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 20px; }
+  .tag { display: inline-block; background: var(--primary); color: white; font-size: 11px; font-weight: 800; padding: 4px 10px; border-radius: 8px; margin-bottom: 8px; }
+  .hero-text h3 { font-size: 22px; margin-bottom: 4px; }
+  .hero-text p { color: #c7d2fe; font-size: 14px; }
+  .progress-box { min-width: 200px; }
+  .progress-label { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; margin-bottom: 8px; color: #e0e7ff; }
+  .progress-bar { height: 10px; background: rgba(255,255,255,0.12); border-radius: 10px; overflow: hidden; }
+  .progress-fill { height: 100%; background: var(--accent); width: 0%; transition: width 0.3s; }
+  .day-section { margin-bottom: 28px; }
+  .day-title { font-size: 17px; font-weight: 700; margin-bottom: 12px; }
+  .lessons-grid { display: grid; gap: 12px; }
+  .lesson-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 16px 20px; display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+  .lesson-card.completed { opacity: 0.5; }
+  .lesson-card.completed .lesson-task { text-decoration: line-through; }
+  .lesson-num { width: 28px; height: 28px; border-radius: 8px; background: rgba(59,130,246,0.15); color: var(--primary); font-weight: 700; font-size: 13px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .lesson-info { flex: 1; }
+  .lesson-subj { font-weight: 700; font-size: 16px; margin-bottom: 4px; }
+  .lesson-task { font-size: 14px; color: var(--text-muted); white-space: pre-line; }
+  .check-btn { width: 24px; height: 24px; border-radius: 7px; border: 2px solid #475569; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: transparent; font-weight: bold; }
+  .lesson-card.completed .check-btn { background: var(--accent); border-color: var(--accent); color: white; }
+  .empty-state { background: var(--surface); border: 1px dashed var(--border); border-radius: 20px; padding: 40px 24px; text-align: center; color: var(--text-muted); }
+  .empty-state h4 { color: var(--text); font-size: 17px; margin-bottom: 8px; }
+  .empty-state p { font-size: 14px; max-width: 440px; margin: 0 auto 20px; }
+  .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); align-items: center; justify-content: center; padding: 20px; z-index: 100; }
+  .modal-content { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 24px; width: 100%; max-width: 500px; }
+  textarea { width: 100%; height: 150px; background: var(--bg); border: 1px solid var(--border); border-radius: 12px; color: var(--text); padding: 12px; margin: 12px 0; font-family: inherit; }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="topbar">
+    <div class="school-info">
+      <h2>Мой Дневник <span class="status-pill" id="data-source">Нет данных</span></h2>
+      <span>МБОУ СОШ с. Сырское • Липецк</span>
+    </div>
+    <div class="actions">
+      <a href="https://schools48.ru" target="_blank" class="btn btn-primary">↻ Открыть ЭлЖур</a>
+      <button type="button" class="btn" onclick="document.getElementById('modal').style.display='flex'">📋 Вставить текстом</button>
+      <button type="button" class="btn" onclick="delStore('school_dz'); render();">Очистить</button>
+    </div>
+  </div>
+
+  <div class="hero-banner">
+    <div class="hero-text">
+      <span class="tag">Фокус на завтра</span>
+      <h3 id="tomorrow-title">Нет загруженных заданий</h3>
+      <p>Задания на следующий учебный день</p>
+    </div>
+    <div class="progress-box">
+      <div class="progress-label">
+        <span>Выполнено</span>
+        <span id="progress-text">0 из 0</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+    </div>
+  </div>
+
+  <div id="days-container"></div>
+</div>
+
+<div id="modal" class="modal">
+  <div class="modal-content">
+    <h3>Вставить расписание из ЭлЖура</h3>
+    <p style="font-size:13px; color:var(--text-muted); margin-top:4px;">Выдели текст в дневнике (Ctrl+A → Ctrl+C) и вставь ниже:</p>
+    <textarea id="paste-area" placeholder="Вставь скопированный столбик текста сюда..."></textarea>
+    <div style="display:flex; gap:10px; justify-content:flex-end;">
+      <button type="button" class="btn" onclick="document.getElementById('modal').style.display='none'">Отмена</button>
+      <button type="button" class="btn btn-primary" onclick="saveManual()">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const memStore = {};
+function getStore(k) { try { return localStorage.getItem(k); } catch(e) { return memStore[k] || null; } }
+function setStore(k, v) { try { localStorage.setItem(k, v); } catch(e) { memStore[k] = v; } }
+function delStore(k) { try { localStorage.removeItem(k); } catch(e) { delete memStore[k]; } }
+
+function saveManual() {
+  const text = document.getElementById('paste-area').value;
+  if (!text.trim()) return;
+
+  const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+  const days = [];
+  let currentDay = null;
+  let currentSubj = null;
+
+  const dayRegex = /^(Понедельник|Вторник|Среда|Четверг|Пятница|Суббота)/i;
+  const skipRegex = /^(\d{1,2}[\.\)]?$|\d{1,2}:\d{2}|[2-5]$|Главная|Дневник|Успеваемость|Планирование|Тесты|Портфолио|Расписание|Люди|Библиотека|Чаты|Сообщения|Календарь|Новости|Профиль|Помощь|Выйти|МБОУ|Липецкая|Нет задания|Домашнее задание)/i;
+  const subjectsList = ['Русский язык', 'Литература', 'Математика', 'Алгебра', 'Геометрия', 'Информатика', 'История', 'Обществознание', 'География', 'Физика', 'Химия', 'Биология', 'Английский язык', 'Иностранный язык', 'Физкультура', 'Физическая культура', 'ОБЖ', 'ОБЗР', 'Технология', 'Труд', 'Музыка', 'ИЗО', 'Окружающий мир', 'Родной язык', 'Родная литература', 'Вероятность и статистика'];
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (dayRegex.test(line)) {
+      currentDay = { dayTitle: line, lessons: [] };
+      days.push(currentDay);
+      currentSubj = null;
+      continue;
+    }
+    if (!currentDay || skipRegex.test(line)) continue;
+
+    const cleanLine = line.replace(/^\d+[\.\)]\s*/, '');
+    const isKnownSubj = subjectsList.some(s => cleanLine.toLowerCase().startsWith(s.toLowerCase()));
+
+    if (isKnownSubj) {
+      currentSubj = cleanLine;
+    } else if (currentSubj) {
+      const existing = currentDay.lessons.find(l => l.subject === currentSubj);
+      if (existing) existing.task += '\n' + line;
+      else currentDay.lessons.push({ subject: currentSubj, task: line });
+    }
+  }
+
+  const validDays = days.filter(d => d.lessons.length > 0);
+  if (validDays.length) {
+    setStore('school_dz', JSON.stringify(validDays));
+    document.getElementById('modal').style.display = 'none';
+    document.getElementById('paste-area').value = '';
+    render();
+  } else {
+    alert('Не удалось найти задания. Убедись, что выделил текст вместе с названием дня недели.');
+  }
+}
+
+function toggleCheck(key) {
+  setStore(key, getStore(key) === '1' ? '0' : '1');
+  render();
+}
+
+function render() {
+  const saved = getStore('school_dz');
+  const sourceBadge = document.getElementById('data-source');
+  const container = document.getElementById('days-container');
+
+  if (!saved) {
+    sourceBadge.textContent = "Нет данных";
+    document.getElementById('tomorrow-title').textContent = "Нет загруженных заданий";
+    document.getElementById('progress-text').textContent = "0 из 0";
+    document.getElementById('progress-fill').style.width = "0%";
+    container.innerHTML = `
+      <div class="empty-state">
+        <h4>Домашних заданий пока нет</h4>
+        <p>Нажми кнопку «↻ Открыть ЭлЖур» или вставь расписание столбиком через кнопку «📋 Вставить текстом».</p>
+      </div>`;
+    return;
+  }
+
+  const days = JSON.parse(saved);
+  sourceBadge.textContent = "Загружено";
+
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  const tDate = tomorrow.getDate().toString();
+
+  let tomorrowDay = days.find(d => d.dayTitle.includes(tDate)) || days[0];
+  document.getElementById('tomorrow-title').textContent = tomorrowDay.dayTitle;
+
+  let totalT = tomorrowDay.lessons.length;
+  let doneT = 0;
+Используйте код с осторожностью.
+tomorrowDay.lessons.forEach((_, idx) => {
+if (getStore(dz_${tomorrowDay.dayTitle}_${idx}) === '1') doneT++;
+});
+document.getElementById('progress-text').textContent = ${doneT} из ${totalT};
+document.getElementById('progress-fill').style.width = totalT ? ${(doneT / totalT) * 100}% : '0%';
+container.innerHTML = days.map(day => <div class="day-section"> <div class="day-title">${day.dayTitle}</div> <div class="lessons-grid"> ${day.lessons.map((l, idx) => { const key =dz_${day.dayTitle}_${idx}; const isDone = getStore(key) === '1'; return 
+
+${idx + 1}
+
+${l.subject}
+${l.task}
+
+✓
+
+; }).join('')} </div> </div> ).join('');
+}
+render();
+window.addEventListener('dz_updated', render);
+
+
